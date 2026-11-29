@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 test("saves a display name", async ({ page }) => {
@@ -27,4 +28,19 @@ test("accepts a native confirmation dialog", async ({ page }) => {
   await dialog.accept();
   await click;
   await expect(page.getByRole("button", { name: "Archived" })).toBeVisible();
+});
+
+test("reads the contents of a selected file", async ({ page }, testInfo) => {
+  const path = testInfo.outputPath("note.txt");
+  await writeFile(path, "A note from Playwright");
+  await page.setContent(`
+    <label>Choose a note <input type="file"></label><output></output>
+    <script>
+      document.querySelector("input").onchange = async event => {
+        document.querySelector("output").textContent = await event.target.files[0].text();
+      };
+    </script>
+  `);
+  await page.getByLabel("Choose a note").setInputFiles(path);
+  await expect(page.locator("output")).toHaveText("A note from Playwright");
 });
