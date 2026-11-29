@@ -1,0 +1,102 @@
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version already committed to main (for example, 0.0.2)
+        type: string
+        required: true
+      dry_run:
+        description: Test the release tarball without publishing
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'TestPerch/playwright-ladybird' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      integrity: ${{ steps.pack.outputs.integrity }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Require the browser examples on this exact main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/examples.yml/runs" \
+            -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -F per_page=1 \
+            --jq '.workflow_runs[0].conclusion // "pending or missing"')
+          if [[ "$status" != success ]]; then
+            echo "::error::Browser examples for $GITHUB_SHA are $status. Run this workflow after they pass."
+            exit 1
+          fi
+      - name: Pack the reviewed version
+        id: pack
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/pack-release.mjs "$RELEASE_VERSION" "$RUNNER_TEMP"
+      - name: Run the packed adapter in a clean consumer project
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends libegl1 libglx0 libopengl0 libx11-xcb1 libwayland-client0
+          consumer=$(mktemp -d)
+          cp -R examples "$consumer/"
+          cd "$consumer"
+          echo '{"name":"release-check","version":"1.0.0","private":true}' > package.json
+          npm install --ignore-scripts --no-audit --no-fund "$ARCHIVE"
+          npx --no-install playwright-ladybird install
+          cat > playwright.config.cjs <<'CONFIG'
+          const { ladybird } = require("@testperch/playwright-ladybird");
+          module.exports = { testDir: "./examples", workers: 1, projects: [{ name: "Ladybird", use: ladybird }] };
+          CONFIG
+          npx --no-install playwright test
+
+  publish:
+    needs: verify
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: npm-production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Repack the same commit
+        id: pack
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+        run: node scripts/pack-release.mjs "$RELEASE_VERSION" "$RUNNER_TEMP"
+      - name: Publish the verified tarball with npm trusted publishing
+        env:
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+          VERIFIED: ${{ needs.verify.outputs.integrity }}
+          REPACKED: ${{ steps.pack.outputs.integrity }}
+        run: |
+          test "$VERIFIED" = "$REPACKED"
+          npm publish "$ARCHIVE" --access public --ignore-scripts --provenance --registry=https://registry.npmjs.org
