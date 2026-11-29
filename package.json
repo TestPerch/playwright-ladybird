@@ -1,0 +1,20 @@
+{
+  "name": "@testperch/playwright-ladybird",
+  "version": "0.1.0-alpha.1",
+  "description": "Run Playwright tests in the official Ladybird browser on Linux x64.",
+  "type": "module",
+  "license": "MIT",
+  "repository": "github:TestPerch/playwright-ladybird",
+  "homepage": "https://github.com/TestPerch/playwright-ladybird#readme",
+  "bugs": "https://github.com/TestPerch/playwright-ladybird/issues",
+  "keywords": ["playwright", "ladybird", "webdriver", "e2e"],
+  "engines": { "node": ">=24" },
+  "exports": { ".": { "types": "./index.d.cts", "default": "./index.cjs" } },
+  "bin": { "playwright-ladybird": "./bin/playwright-ladybird.mjs" },
+  "files": ["index.cjs", "index.d.cts", "bin", "browser.mjs", "launcher.mjs", "driver.mjs", "global-network.mjs", "prompts.mjs"],
+  "scripts": { "test": "playwright test", "install:browser": "node bin/playwright-ladybird.mjs install" },
+  "peerDependencies": { "@playwright/test": "1.62.1" },
+  "dependencies": { "ws": "8.23.0" },
+  "devDependencies": { "@playwright/test": "1.62.1", "@testperch/playwright": "0.1.1" },
+  "publishConfig": { "access": "public" }
+}

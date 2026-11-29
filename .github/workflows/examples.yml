@@ -1,0 +1,61 @@
+name: Browser examples
+
+on:
+  push:
+    branches: ["**"]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: examples-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  examples:
+    name: Browser examples (Chromium and Ladybird)
+    if: github.repository == 'TestPerch/playwright-ladybird' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install browsers and Linux dependencies
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          sudo apt-get install -y --no-install-recommends libegl1 libglx0 libopengl0 libx11-xcb1 libwayland-client0
+          npm run install:browser
+      - name: Discover required examples
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/expected.json
+        run: npm test -- --list --reporter=json
+      - name: Identify an open pull request for this commit
+        if: github.ref_name != 'main'
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '
+            [.[] | select(.state == "open" and .base.ref == "main" and
+              .head.repo.full_name == env.GITHUB_REPOSITORY and .head.ref == env.GITHUB_REF_NAME and
+              .head.sha == env.GITHUB_SHA) | .number][0] // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+      - name: Test Chromium and Ladybird
+        env:
+          TESTPERCH_API_KEY: ${{ secrets.TESTPERCH_API_KEY }}
+          SAMPLE_PR_NUMBER: ${{ steps.pr.outputs.number }}
+          PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/actual.json
+        run: |
+          if [[ -z "$TESTPERCH_API_KEY" ]]; then
+            echo '::notice::TestPerch reporting activates when the TESTPERCH_API_KEY repository secret is set.'
+          fi
+          npm test
+      - name: Require every discovered example to pass
+        run: node scripts/verify-samples.mjs "$RUNNER_TEMP/expected.json" "$RUNNER_TEMP/actual.json"
