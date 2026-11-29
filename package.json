@@ -1,10 +1,10 @@
 {
   "name": "@testperch/playwright-ladybird",
-  "version": "0.1.0-alpha.1",
+  "version": "0.0.1",
   "description": "Run Playwright tests in the official Ladybird browser on Linux x64.",
   "type": "module",
   "license": "MIT",
-  "repository": "github:TestPerch/playwright-ladybird",
+  "repository": { "type": "git", "url": "git+https://github.com/TestPerch/playwright-ladybird.git" },
   "homepage": "https://github.com/TestPerch/playwright-ladybird#readme",
   "bugs": "https://github.com/TestPerch/playwright-ladybird/issues",
   "keywords": ["playwright", "ladybird", "webdriver", "e2e"],
