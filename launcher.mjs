@@ -125,7 +125,7 @@ function handleEvent(driver, event) {
 async function newDriver() {
 	const profile = join(profileRoot, randomUUID());
 	await mkdir(profile);
-	const driver = new Driver(executable, profile, runtime, handleEvent, close, bodyURLs);
+	const driver = new Driver(executable, profile, runtime, handleEvent, close, bodyURLs, viewport);
 	drivers.add(driver);
 	try {
 		return await driver.start();
@@ -274,6 +274,16 @@ async function dispatch(method, params) {
 		}
 		return {};
 	}
+	if (method === "browsingContext.create") return driver.createPage(params);
+	if (method === "browsingContext.setViewport") return driver.setViewport(params);
+	if (method === "emulation.setScreenSettingsOverride") return driver.acceptLayoutScreen(params);
+	if (method === "emulation.setScreenOrientationOverride") {
+		const { type, natural } = params.screenOrientation;
+		if (type !== "landscape-primary" || natural !== "landscape") {
+			throw new Error("Ladybird only supports the native headless desktop screen orientation");
+		}
+		return {};
+	}
 	if (method === "emulation.setLocaleOverride") {
 		const { contexts: windows } = await driver.command("browsingContext.getTree", { maxDepth: 0 });
 		const language = await driver.command("script.evaluate", {
@@ -295,9 +305,6 @@ async function dispatch(method, params) {
 		delete params.target.sandbox;
 	}
 	const result = await driver.command(method, params);
-	if (method === "browsingContext.create" && viewport) {
-		await driver.command("browsingContext.setViewport", { context: result.context, viewport });
-	}
 	if (result?.realm) {
 		result.realm =
 			driver.session.sessionId +

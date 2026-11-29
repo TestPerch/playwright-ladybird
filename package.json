@@ -1,6 +1,6 @@
 {
   "name": "@testperch/playwright-ladybird",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Run Playwright tests in the official Ladybird browser on Linux x64.",
   "type": "module",
   "license": "MIT",

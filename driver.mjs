@@ -42,10 +42,16 @@ export class Driver {
 	#mousePositions = new Map();
 	#prompts = new Prompts();
 	#parents = new Map();
+	#eventDelivery = Promise.resolve();
+	#viewportDefaults;
+	#launchViewport;
+	#pairedScreens = new Map();
 	closed = false;
 	pages = new Set();
 
-	constructor(executable, profile, runtime, onEvent, onFailure, bodyURLs = []) {
+	constructor(executable, profile, runtime, onEvent, onFailure, bodyURLs = [], viewport) {
+		this.#launchViewport = viewport;
+		if (viewport) this.#viewportDefaults = { viewport };
 		this.onEvent = onEvent;
 		this.onFailure = onFailure;
 		// Browser subprocesses only need the desktop runtime, never the reporter key or login.
@@ -131,6 +137,7 @@ export class Driver {
 				if (message.method === "browsingContext.contextDestroyed") {
 					this.#mousePositions.delete(message.params.context);
 					this.#parents.delete(message.params.context);
+					this.#pairedScreens.delete(message.params.context);
 				}
 				if (
 					message.method === "script.message" &&
@@ -183,7 +190,25 @@ export class Driver {
 						this.#forgetResponse(this.#responseBodies.keys().next().value);
 					}
 				}
-				this.onEvent(this, message);
+				// Stock Ladybird applies a user-context resize only to existing windows.
+				// Size each new page or popup before exposing it and its queued events.
+				const defaults = this.#viewportDefaults;
+				const newPage =
+					message.method === "browsingContext.contextCreated" && message.params.parent === null;
+				this.#eventDelivery = this.#eventDelivery.then(async () => {
+					if (newPage && defaults) {
+						try {
+							await this.command("browsingContext.setViewport", {
+								context: message.params.context,
+								...defaults,
+							});
+						} catch (error) {
+							if (error.code !== "no such frame") throw error;
+						}
+					}
+					this.onEvent(this, message);
+				});
+				this.#eventDelivery.catch(this.onFailure);
 				return;
 			}
 			const pending = this.#pending.get(message.id);
@@ -258,8 +283,73 @@ export class Driver {
 			});
 		});
 	}
+	async createPage(params) {
+		const result = await this.command("browsingContext.create", params);
+		// Playwright looks up the new page immediately on receiving this reply.
+		await this.#eventDelivery;
+		return result;
+	}
+	async setViewport(params) {
+		// Playwright 1.62 sends the viewport, orientation, and screen commands
+		// together, in that order. Match only its implicit screen to the layout.
+		// Preserve the explicit window-size launch option for newly opened pages.
+		const viewport =
+			params.userContexts && this.#launchViewport ? this.#launchViewport : params.viewport;
+		const resized = this.command("browsingContext.setViewport", { ...params, viewport });
+		this.#pairedScreens.set(params.context ?? "default", { viewport: params.viewport, resized });
+		const result = await resized;
+		if (params.userContexts) {
+			this.#viewportDefaults = { viewport, devicePixelRatio: params.devicePixelRatio };
+		}
+		return result;
+	}
+	async acceptLayoutScreen(params) {
+		const scope = params.contexts?.[0] ?? "default";
+		const request = this.#pairedScreens.get(scope);
+		this.#pairedScreens.delete(scope);
+		const size = params.screenArea;
+		if (size && request?.viewport) {
+			if (size.width === request.viewport.width && size.height === request.viewport.height) return {};
+			// A separate screen size can be honored if the real screen already
+			// matches. Apply the DPR first because Screen returns CSS pixels.
+			await request.resized;
+			const { result } = await this.command("script.evaluate", {
+				target: { context: params.contexts?.[0] ?? this.#cookieWindow },
+				expression: "({ width: screen.width, height: screen.height })",
+				awaitPromise: false,
+			});
+			if (result?.type === "object") {
+				const screen = new Map(result.value);
+				if (screen.get("width")?.value === size.width && screen.get("height")?.value === size.height) return {};
+			}
+		}
+		throw new Error("Ladybird supports a layout viewport but cannot emulate a separate screen size");
+	}
+	async #focusedFrame(context) {
+		// Follow only direct child WindowProxy references returned by the browser.
+		// A frame may be inside an open shadow tree or belong to another origin.
+		while ([...this.#parents.values()].includes(context)) {
+			const { result } = await this.command("script.evaluate", {
+				target: { context },
+				expression: `(() => {
+					let el = document.activeElement;
+					while (el?.shadowRoot?.activeElement) el = el.shadowRoot.activeElement;
+					return el instanceof HTMLIFrameElement || el instanceof HTMLFrameElement ? el.contentWindow : null;
+				})()`,
+				awaitPromise: false,
+			});
+			const child = result?.type === "window" && result.value.context;
+			if (!child || this.#parents.get(child) !== context) break;
+			context = child;
+		}
+		return context;
+	}
 	async performActions(params) {
 		const [source] = params.actions;
+		if (params.actions.length === 1 && source?.id === "pw_keyboard" && source.type === "key") {
+			const context = await this.#focusedFrame(params.context);
+			return this.command("input.performActions", { ...params, context });
+		}
 		if (params.actions.length !== 1 || source?.id !== "pw_mouse" || source.actions.length !== 1) {
 			return this.command("input.performActions", params);
 		}
