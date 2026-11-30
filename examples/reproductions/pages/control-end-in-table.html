@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Control+End in an editable table</title>
+<p>The caret starts in the first cell. Press Control+End to go to the end of the editor.</p>
+<div contenteditable="true" id="editor">
+	<table><tr><td id="first">One</td><td>Two</td></tr></table>
+	<p id="after">After</p>
+</div>
+<output></output>
+<script>
+	const editor = document.getElementById("editor");
+	function where() {
+		const selection = getSelection();
+		const node = selection.focusNode;
+		const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+		return (element?.closest("#after") ? "after table" : element?.closest("td") ? "in cell" : "outside cells") + ", offset " + selection.focusOffset;
+	}
+	document.addEventListener("selectionchange", () => {
+		document.querySelector("output").textContent = where();
+	});
+	editor.focus();
+	getSelection().collapse(document.getElementById("first").firstChild, 1);
+</script>

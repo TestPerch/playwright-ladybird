@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pointer target of a display: contents button</title>
+<style>button { display: contents } output { display: block }</style>
+<p>Click the text below. The click target should be the button.</p>
+<button>Click this text</button>
+<output>Waiting for a click</output>
+<script>
+  document.addEventListener("click", event => {
+    document.querySelector("output").value = event.target.localName + ", trusted=" + event.isTrusted;
+  });
+</script>

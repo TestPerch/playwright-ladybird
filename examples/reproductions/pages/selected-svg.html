@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Media type and preview of a selected SVG</title>
+<p>Choose the included icon.svg. Its media type should be image/svg+xml and its preview should be 8 × 8 pixels.</p>
+<label>Choose an SVG <input type="file"></label>
+<img alt="Selected image">
+<output></output>
+<script>
+  document.querySelector("input").onchange = async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const image = document.querySelector("img");
+    const url = URL.createObjectURL(file);
+    try {
+      image.src = url;
+      await image.decode().catch(() => {});
+      document.querySelector("output").value = file.type + " " + image.naturalWidth + "×" + image.naturalHeight;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  };
+</script>

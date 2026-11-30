@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A completed fetch from a dedicated worker</title>
+<p>Read the same message from the page and a worker. Playwright should observe both responses.</p>
+<button>Fetch messages</button>
+<output></output>
+<script>
+  document.querySelector("button").onclick = async () => {
+    const worker = new Worker("fetch-worker.js");
+    try {
+      const fromWorker = new Promise((resolve, reject) => {
+        worker.onmessage = event => resolve(event.data);
+        worker.onerror = reject;
+      });
+      const response = await fetch("message.txt?from=window");
+      worker.postMessage("fetch");
+      document.querySelector("output").value = (await response.text()).trim() + " / " + await fromWorker;
+    } finally {
+      worker.terminate();
+    }
+  };
+</script>

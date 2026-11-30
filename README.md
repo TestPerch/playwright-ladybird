@@ -2,7 +2,7 @@
 
 Run the same Playwright spec in Chromium and the official Ladybird browser. This experimental Linux x64 adapter from TestPerch uses Ladybird’s WebDriver and Playwright’s WebDriver BiDi backend. The tested combination is Playwright 1.62.1, Ladybird 2026.48.0 and Node.js 24 or later.
 
-Explore the [Chromium and Ladybird runs](https://testperch.com/share/testperch/ladybird-playwright/runs) or browse the [test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser.
+Explore the [Chromium and Ladybird runs](https://testperch.com/share/testperch/ladybird-playwright/runs) or browse the [test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser. The [browser bug reproductions](examples/reproductions/README.md) pair standalone pages with identical Playwright assertions in both projects.
 
 ## Try the examples
 
@@ -14,6 +14,8 @@ npm run install:browser
 npx playwright install chromium
 npm test
 ```
+
+The full suite includes known Ladybird failures, so `npm test` currently exits with a failure. Run `npm test -- --grep-invert @browser-bug` for the passing adapter examples.
 
 The examples run on local HTML. On a fresh Ubuntu 24.04 runner, install Chromium with `npx playwright install --with-deps chromium` and install Ladybird’s system libraries with `sudo apt-get install -y libegl1 libglx0 libopengl0 libx11-xcb1 libwayland-client0`. The [GitHub Actions workflow](https://github.com/TestPerch/playwright-ladybird/blob/main/.github/workflows/examples.yml) shows the full setup.
 

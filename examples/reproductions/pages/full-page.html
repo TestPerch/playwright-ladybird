@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Full-page screenshot below the viewport</title>
+<style>
+  html { scrollbar-width: none; background: white }
+  body { margin: 0; height: calc(100vh + 64px) }
+  p { margin: 0; padding: 32px }
+  #marker { position: absolute; top: calc(100vh + 8px); width: 32px; height: 32px; background: lime }
+</style>
+<p>Capture the full page without scrolling. A green square should appear below the initial viewport.</p>
+<div id="marker"></div>
