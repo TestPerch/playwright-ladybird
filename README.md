@@ -2,6 +2,8 @@
 
 Run the same Playwright spec in Chromium and the official Ladybird browser. This experimental Linux x64 adapter from TestPerch uses Ladybird’s WebDriver and Playwright’s WebDriver BiDi backend. The tested combination is Playwright 1.62.1, Ladybird 2026.48.0 and Node.js 24 or later.
 
+Explore the [Chromium and Ladybird runs](https://testperch.com/share/testperch/ladybird-playwright/runs) or browse the [test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser.
+
 ## Try the examples
 
 ```sh
