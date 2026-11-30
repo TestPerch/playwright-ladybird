@@ -1,7 +1,7 @@
 {
   "name": "@testperch/playwright-ladybird",
-  "version": "0.0.2",
-  "description": "Run Playwright tests in the official Ladybird browser on Linux x64.",
+  "version": "0.0.3",
+  "description": "Run Playwright tests in Ladybird on Linux x64. Compare live Chromium and Ladybird results at https://testperch.com/share/testperch/ladybird-playwright/runs",
   "type": "module",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/TestPerch/playwright-ladybird.git" },
