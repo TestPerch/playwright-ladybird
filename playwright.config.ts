@@ -8,6 +8,7 @@ if (process.env.TESTPERCH_API_KEY) {
   reporters.push(testPerchReporter({
     url: "https://testperch.com",
     skipAiOptimization: true,
+    ...(process.env.TESTPERCH_RUN_ID ? { runId: process.env.TESTPERCH_RUN_ID } : {}),
     onlyRunFailedTestsForCiBuildRetries: false,
     ...(number ? {
       pullRequestNumber: Number(number),
