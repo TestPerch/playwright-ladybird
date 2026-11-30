@@ -1,6 +1,6 @@
 <a href="https://testperch.com/"><img src="https://raw.githubusercontent.com/TestPerch/playwright-ladybird/5361cba9821db9c249954bfdcb3fe4799c6df6be/.github/assets/testperch-logo.png" alt="TestPerch home" width="208"></a>
 
-Reporting powered by TestPerch, [a hosted Playwright reporter](https://testperch.com/) that actually saves you money.
+<sub>Reporting powered by TestPerch, <a href="https://testperch.com/">a hosted Playwright reporter</a> that actually saves you money.</sub>
 
 # Playwright on Ladybird
 
