@@ -57,8 +57,8 @@ jobs:
             echo '::notice::TestPerch reporting activates when the TESTPERCH_API_KEY repository secret is set.'
           else
             export TESTPERCH_RUN_ID="$(npx --no-install uuid v7)"
-            echo "[Open this Chromium and Ladybird run in TestPerch](https://testperch.com/share/testperch/ladybird-playwright/run/$TESTPERCH_RUN_ID)" >> "$GITHUB_STEP_SUMMARY"
+            echo "[Open this Chromium and Ladybird run in TestPerch](https://testperch.com/share/testperch/ladybird-playwright/run/$TESTPERCH_RUN_ID)" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
-          npm test
-      - name: Require every discovered example to pass
-        run: node scripts/verify-samples.mjs "$RUNNER_TEMP/expected.json" "$RUNNER_TEMP/actual.json"
+          status=0
+          npm test || status=$?
+          node scripts/verify-samples.mjs "$RUNNER_TEMP/expected.json" "$RUNNER_TEMP/actual.json" "$status"

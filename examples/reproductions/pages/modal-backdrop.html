@@ -1,0 +1,25 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Hit testing a modal dialog backdrop</title>
+<style>
+	button { position: fixed; left: 10px; top: 10px; width: 40px; height: 30px }
+	dialog { position: fixed; inset: 120px auto auto 120px; margin: 0 }
+	dialog::backdrop { background: rgb(0 0 0 / 20%) }
+	p { margin-top: 60px }
+</style>
+<button>A</button>
+<dialog>Modal</dialog>
+<p>The two columns show elementFromPoint and the first result from elementsFromPoint.</p>
+<pre></pre>
+<script>
+	const dialog = document.querySelector("dialog");
+	const sample = () => [
+		document.elementFromPoint(25, 25).localName,
+		document.elementsFromPoint(25, 25)[0].localName,
+	].join(" ");
+	const before = sample();
+	dialog.showModal();
+	const during = sample();
+	dialog.close();
+	document.querySelector("pre").textContent = [before, during, sample()].join("\n");
+</script>

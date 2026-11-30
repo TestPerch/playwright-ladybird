@@ -66,7 +66,7 @@ jobs:
           npx --no-install playwright-ladybird install
           cat > playwright.config.cjs <<'CONFIG'
           const { ladybird } = require("@testperch/playwright-ladybird");
-          module.exports = { testDir: "./examples", workers: 1, projects: [{ name: "Ladybird", use: ladybird }] };
+          module.exports = { testDir: "./examples", testIgnore: "**/reproductions/**", workers: 1, projects: [{ name: "Ladybird", use: ladybird }] };
           CONFIG
           npx --no-install playwright test
 

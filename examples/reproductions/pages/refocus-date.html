@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en-US">
+<meta charset="utf-8">
+<title>Editing a date after moving focus away</title>
+<p>Focus the date and type 04/04/2024. Focus Other control, return to the date and type 01/01/2020.</p>
+<label>Date <input type="date"></label>
+<button>Other control</button>
+<output></output>
+<script>
+  document.querySelector("input").addEventListener("input", event => {
+    document.querySelector("output").value = event.target.value;
+  });
+</script>

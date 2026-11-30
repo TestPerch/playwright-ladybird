@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Open dialog after DOM updates</title>
+<main></main>
+<output>Running</output>
+<script type="module">
+	const displayWhenOpen = () => {
+		const dialog = document.createElement("dialog");
+		dialog.textContent = "Example";
+		document.body.append(dialog);
+		dialog.getBoundingClientRect();
+		dialog.showModal();
+		const display = getComputedStyle(dialog).display;
+		dialog.close();
+		dialog.remove();
+		return display;
+	};
+	const before = displayWhenOpen();
+	const main = document.querySelector("main");
+	for (let i = 0; i < 1024; ++i) {
+		const row = document.createElement("div");
+		row.className = "label-" + i;
+		row.id = "row-" + i;
+		main.append(row);
+	}
+	main.getBoundingClientRect();
+	main.replaceChildren();
+	main.getBoundingClientRect();
+	await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+	document.querySelector("output").textContent = before + " → " + displayWhenOpen();
+</script>

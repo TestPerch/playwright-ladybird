@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Input and navigation across sites</title>
+<label>Frame input <input onkeydown="this.dataset.trusted = event.isTrusted"></label>
+<script>
+  // Start on 127.0.0.1. Swap to localhost at each cross-site boundary.
+  const params = new URLSearchParams(location.search);
+  const depth = Number(params.get("depth"));
+  if (depth > 0) {
+    const url = new URL(location.href);
+    if (params.has("cross")) url.hostname = location.hostname === "localhost" ? "127.0.0.1" : "localhost";
+    url.searchParams.set("depth", depth - 1);
+    const frame = document.createElement("iframe");
+    frame.title = "Child frame";
+    frame.src = url.href;
+    document.body.append(frame);
+  }
+</script>
