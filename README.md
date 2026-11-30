@@ -1,8 +1,12 @@
+<a href="https://testperch.com/share/testperch/ladybird-playwright/runs"><img src="https://testperch.com/favicon.png" alt="TestPerch public test runs" width="48" height="48"></a>
+
 # Playwright on Ladybird
 
-Run the same Playwright spec in Chromium and the official Ladybird browser. This experimental Linux x64 adapter from TestPerch uses Ladybird’s WebDriver and Playwright’s WebDriver BiDi backend. The tested combination is Playwright 1.62.1, Ladybird 2026.48.0 and Node.js 24 or later.
+Run the same Playwright spec in Chromium and the official Ladybird browser on Linux x64.
 
-Explore the [Chromium and Ladybird runs](https://testperch.com/share/testperch/ladybird-playwright/runs) or browse the [test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser. The [browser bug reproductions](examples/reproductions/README.md) pair standalone pages with identical Playwright assertions in both projects.
+**[Compare the latest Chromium and Ladybird runs on TestPerch](https://testperch.com/share/testperch/ladybird-playwright/runs)** or browse [individual test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser. The [browser bug reproductions](https://github.com/TestPerch/playwright-ladybird/tree/main/examples/reproductions) show where the same assertion passes in Chromium and fails in Ladybird.
+
+This experimental adapter uses Ladybird’s WebDriver and Playwright’s WebDriver BiDi backend. The tested combination is Playwright 1.62.1, Ladybird 2026.48.0 and Node.js 24 or later.
 
 ## Try the examples
 
