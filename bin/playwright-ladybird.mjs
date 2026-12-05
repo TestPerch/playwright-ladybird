@@ -4,9 +4,7 @@ import { createHash } from "node:crypto";
 import { constants, createReadStream } from "node:fs";
 import { access, chmod, mkdir, mkdtemp, rename, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { browserDirectory, browserDriver, release } from "../browser.mjs";
-
-const checksum = "2c9028b48724bb1dc3858bdaf58a273c83db5e6d96be0b0b5966cb2a1ec8c0fc";
+import { browserDirectory, browserDriver, checksum, driverPath, release } from "../browser.mjs";
 
 async function installed() {
   try {
@@ -34,7 +32,7 @@ async function install() {
     if (digest.digest("hex") !== checksum) throw new Error("Ladybird download failed checksum verification.");
     await chmod(file, 0o700);
     execFileSync(file, ["--appimage-extract"], { cwd: staging, stdio: ["ignore", "ignore", "inherit"] });
-    await access(join(staging, "squashfs-root", "usr", "bin", "WebDriver"), constants.X_OK);
+    await access(join(staging, "squashfs-root", driverPath), constants.X_OK);
     try {
       await rename(join(staging, "squashfs-root"), browserDirectory);
     } catch (error) {
