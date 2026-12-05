@@ -15,23 +15,17 @@ test.describe("Browser reproductions", { tag: "@browser-bug" }, () => {
       return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
     });
     await page.mouse.click(point.x, point.y);
-    expectObservation("The trusted click should reach the button",
-      await page.locator("output").textContent(), "button, trusted=true", "body, trusted=true");
+    await expect(page.locator("output")).toHaveText("button, trusted=true");
   });
 
   test("a new modal remains visible after unrelated DOM updates", async ({ page, origin }) => {
     await page.goto(origin + "/dialog-after-dom-updates.html");
-    const output = page.locator("output");
-    await expect(output).toContainText("→");
-    expectObservation("Both open dialogs should have block display",
-      await output.textContent(), "block → block", "block → none");
+    await expect(page.locator("output")).toHaveText("block → block");
   });
 
   test("point queries return the modal dialog over its backdrop", async ({ page, origin }) => {
     await page.goto(origin + "/modal-backdrop.html");
-    expectObservation("Both point queries should identify the open dialog",
-      await page.locator("pre").textContent(),
-      "button button\ndialog dialog\nbutton button", "button button\nbutton button\nbutton button");
+    expect(await page.locator("pre").textContent()).toBe("button button\ndialog dialog\nbutton button");
   });
 
   test("Control+End moves the caret beyond an editable table", async ({ page, origin }) => {
@@ -42,7 +36,7 @@ test.describe("Browser reproductions", { tag: "@browser-bug" }, () => {
       const selection = getSelection()!;
       return [selection.focusNode?.parentElement?.id, selection.focusOffset];
     });
-    expectObservation("The caret should reach the final paragraph", caret, ["after", 5], ["first", 3]);
+    expect(caret).toEqual(["after", 5]);
   });
 
   test("refocusing a date field allows the entire date to be replaced", async ({ page, origin }) => {
@@ -61,10 +55,7 @@ test.describe("Browser reproductions", { tag: "@browser-bug" }, () => {
   test("a selected SVG retains its media type and displays a preview", async ({ page, origin }) => {
     await page.goto(origin + "/selected-svg.html");
     await page.getByLabel("Choose an SVG").setInputFiles(fileURLToPath(new URL("icon.svg", pages)));
-    const output = page.locator("output");
-    await expect(output).toContainText("×");
-    expectObservation("The selected file should decode as an 8 by 8 SVG",
-      await output.textContent(), "image/svg+xml 8×8", "text/plain 0×0");
+    await expect(page.locator("output")).toHaveText("image/svg+xml 8×8");
   });
 
   test("a full-page screenshot paints the square below the viewport", async ({ page, origin }, info) => {
@@ -98,8 +89,8 @@ test.describe("Browser reproductions", { tag: "@browser-bug" }, () => {
     await inner.focus();
     expect(await inner.evaluate(input => input === document.activeElement)).toBe(true);
     await page.keyboard.press("x");
-    expectObservation("The nested input should receive a trusted keydown and the letter x",
-      [await inner.inputValue(), await inner.getAttribute("data-trusted")], ["x", "true"], ["", null]);
+    await expect(inner).toHaveValue("x");
+    await expect(inner).toHaveAttribute("data-trusted", "true");
   });
 
   test("the page reports a completed fetch from a dedicated worker", async ({ page, origin }) => {

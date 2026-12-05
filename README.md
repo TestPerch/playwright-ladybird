@@ -6,9 +6,9 @@
 
 Run the same Playwright spec in Chromium and the official Ladybird browser on Linux x64.
 
-**[Compare the latest Chromium and Ladybird runs on TestPerch](https://testperch.com/share/testperch/ladybird-playwright/runs)** or browse [individual test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser. The [browser bug reproductions](https://github.com/TestPerch/playwright-ladybird/tree/main/examples/reproductions) show where the same assertion passes in Chromium and fails in Ladybird.
+**[Compare the latest Chromium and Ladybird runs on TestPerch](https://testperch.com/share/testperch/ladybird-playwright/runs)** or browse [individual test histories](https://testperch.com/share/testperch/ladybird-playwright/tests). The high-density viewport example includes a screenshot and trace from each browser. The [browser bug reproductions](https://github.com/TestPerch/playwright-ladybird/tree/main/examples/reproductions) track eleven browser bugs with identical assertions in both projects. Six now pass in Ladybird 2026.49.1.
 
-This experimental adapter uses Ladybird’s WebDriver and Playwright’s WebDriver BiDi backend. The tested combination is Playwright 1.62.1, Ladybird 2026.48.0 and Node.js 24 or later.
+This experimental adapter uses Ladybird’s WebDriver and Playwright’s WebDriver BiDi backend. The tested combination is Playwright 1.62.1, Ladybird 2026.49.1 and Node.js 24 or later.
 
 ## Try the examples
 
@@ -49,19 +49,21 @@ export default defineConfig({
 });
 ```
 
-Run `npx playwright test --project=Ladybird`. The installer uses curl, verifies the official AppImage’s SHA-256 checksum and extracts it under `$XDG_CACHE_HOME/playwright-ladybird` or `~/.cache/playwright-ladybird`. To use an existing installation, set `LADYBIRD_WEBDRIVER` to the absolute path of its WebDriver executable.
+Run `npx playwright test --project=Ladybird`. The installer uses curl, verifies the official AppImage’s SHA-256 checksum and extracts it under `$XDG_CACHE_HOME/playwright-ladybird` or `~/.cache/playwright-ladybird`. To use an existing installation, set `LADYBIRD_WEBDRIVER` to the absolute path of its `ladybird-driver` executable.
 
 Use `use.viewport` for a shared desktop layout or `page.setViewportSize()` to exercise responsive breakpoints in one test. Pages and popups exposed to Playwright use the context's viewport and device pixel ratio. Set `viewport: null` to use Ladybird's native window size.
 
 ## Limitations
 
-These apply to Playwright 1.62.1 and the official Ladybird 2026.48.0 release.
+These apply to Playwright 1.62.1 and the official Ladybird 2026.49.1 release.
 
 - **Platform.** The installer and headless launcher support Linux x64. The adapter is pinned to Playwright 1.62.1 because it uses that version’s WebDriver BiDi backend.
 - **Browser identity.** Playwright’s `browserName` fixture reports `firefox` while running Ladybird. Use the project name to distinguish browsers in reports and test fixtures.
 - **Downloads and proxies.** Keep the preset’s `acceptDownloads: false`. The adapter does not support per-context proxies.
 - **Screen emulation.** The layout viewport resizes and CSS width and orientation media queries follow it. Headless Ladybird's physical screen is fixed at 1920 × 1080 device pixels. The Screen API reports that native screen in CSS pixels. An explicit screen size must match the layout viewport or the native screen. Mobile screen orientation is unsupported. A script that reads a popup’s dimensions synchronously inside the opening task can see the initial window size.
-- **Frame keyboard input.** Keyboard actions follow focus into a cross-site iframe and back to its parent. In some nested cross-site frames Ladybird loses track of focus, so a focused field can still miss keystrokes. Playwright’s BiDi backend can also time out clicking an element inside a CSS-transformed iframe.
+- **Frames.** Keyboard actions follow focus into nested cross-site frames. Playwright’s BiDi backend can time out clicking an element inside a CSS-transformed iframe.
+- **Date fields.** After a date input regains focus, typing a replacement date may change only the year.
+- **Intercepted reloads.** Reloading a document served by `route.fulfill()` can cancel navigation and leave the previous document visible.
 - **Screenshots.** A full-page screenshot can show black pixels below the visible viewport. Viewport screenshots work for capturing visible content.
 - **Network assertions.** A fetch from a dedicated worker can finish without a Playwright response event. A cross-site iframe can also keep `waitForLoadState("networkidle")` pending after it loads. Use a visible UI assertion when that is the state the test needs.
 
